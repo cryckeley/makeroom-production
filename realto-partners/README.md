@@ -144,9 +144,24 @@ When you edit content, update the date in both places (search for `2026-10-20`).
 ## Hosting and launch record (live since November 2026)
 
 - **Live at** https://realtopartners.com on GoDaddy cPanel shared hosting (server IP 107.180.115.215,
-  temporary address e2f.e7c.mytemp.website). Files live in `public_html`; upload changed files there with
-  cPanel File Manager (show hidden files so `.htaccess` goes too). This folder and the server should match:
-  push to this branch whenever the server changes.
+  temporary address e2f.e7c.mytemp.website). Files live in `public_html`.
+- **Deploys are automatic** (`.github/workflows/deploy-realto-partners.yml`): when a change to
+  `realto-partners/` is merged into `master`, GitHub Actions runs `.github/scripts/check_realto_site.py`
+  (missing files, broken local links and images, one `<h1>` per page) and, if it passes, uploads only the
+  changed files to `public_html` over FTPS using a cPanel FTP account limited to the website folder.
+  It can also be run by hand from the Actions tab. Do not upload by hand any more: the next deploy would
+  not know about hand-made changes. `README.md` and `CLAUDE.md` are never uploaded.
+  The deploy keeps a small state file (`.ftp-deploy-sync-state.json`) in `public_html`; `.htaccess`
+  blocks it from the web like every other hidden file.
+- **Deploy setup (once):** in GitHub, Settings > Secrets and variables > Actions, add `FTP_SERVER`
+  (the host from cPanel > FTP Accounts > Configure FTP Client), `FTP_USERNAME` (the full FTP username)
+  and `FTP_PASSWORD`. Add `FTP_SERVER_DIR` = `public_html/` only if that FTP account opens in the hosting
+  home folder instead of `public_html`. If the first run fails on a certificate error, use the server
+  hostname cPanel shows for FTPS as `FTP_SERVER`.
+- **Who can change the site:** anyone with write access to this GitHub repository. Changes made with
+  Claude Code follow `CLAUDE.md` in this folder: work on a branch, open a pull request, and the merge
+  deploys it. To require an approval before every deploy, add yourself as a required reviewer on the
+  `production` environment (Settings > Environments).
 - **SSL**: cPanel AutoSSL, renews on its own. `/.well-known/` is left out of the redirects so renewals keep working.
 - **DNS**: the nameservers are still Cloudflare's (joyce and jermaine.ns.cloudflare.com), used for DNS only.
   `realtopartners.com` A record points to 107.180.115.215 and `www` to the plain domain, both "DNS only"
@@ -182,8 +197,8 @@ When you edit content, update the date in both places (search for `2026-10-20`).
 6. **Allison's notes** on her page are still outstanding.
 7. **Analytics**: none installed. If wanted (GA4, Plausible), the CSP must allow that provider's script and
    connect hosts.
-8. **Merge**: the work is on branch `claude/rialto-partners-redesign-bcbfzt` (draft PR #1); merge it when
-   the client signs off so `master` matches the live site.
+8. **Merge**: the work is on branch `claude/rialto-partners-redesign-bcbfzt` (draft PR #1). Merging it puts
+   the site and the deploy workflow on `master` and runs the first automatic deploy.
 
 ## Fonts and colors
 

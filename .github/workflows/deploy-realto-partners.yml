@@ -1,0 +1,67 @@
+# Deploys the ReAlto Partners website (realto-partners/) to GoDaddy over FTPS.
+#
+# Runs when a change to realto-partners/ lands on master (for example when a pull request is merged),
+# or by hand from the Actions tab ("Run workflow").
+#
+# Needs these repository secrets (Settings > Secrets and variables > Actions):
+#   FTP_SERVER      FTP host from cPanel > FTP Accounts > Configure FTP Client
+#   FTP_USERNAME    the FTP account's full username, e.g. deploy@realtopartners.com
+#   FTP_PASSWORD    that account's password
+#   FTP_SERVER_DIR  optional: folder on the server, relative to where the FTP account starts.
+#                   Leave it unset if the account opens straight into public_html;
+#                   set it to "public_html/" if the account opens in the hosting home folder.
+#
+# Only files that changed since the last deploy are uploaded. Files that were never part of the
+# repository (logs, cPanel files) are left alone on the server.
+
+name: Deploy ReAlto Partners site
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "realto-partners/**"
+      - ".github/workflows/deploy-realto-partners.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-realto-partners
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the site before uploading
+        run: python3 .github/scripts/check_realto_site.py
+
+      - name: Upload changed files to GoDaddy (FTPS)
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          port: 21
+          local-dir: ./realto-partners/
+          server-dir: ${{ secrets.FTP_SERVER_DIR || './' }}
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/.DS_Store
+            README.md
+            CLAUDE.md
+            preview/**
+
+      - name: Confirm the live site responds
+        run: |
+          sleep 5
+          code=$(curl -s -o /dev/null -w "%{http_code}" https://realtopartners.com/)
+          echo "https://realtopartners.com/ returned $code"
+          test "$code" = "200"
